@@ -3,28 +3,16 @@
 #include <set>
 
 
-
-/// A set of reverse reachable sets
-// typedef int_vec_patchmap mRRset;
-// typedef std::vector<mRRset> mRRsets;
-// typedef std::vector<Chain> Mchain;
-// typedef std::vector<Mchain> Mchains;
-
 typedef std::vector<int> vint;
 typedef std::vector<vint> vvint;
 typedef std::vector<bool> vbool;
 
 /// Node list
 typedef std::vector<int> Nodelist;
-/// Edge structure: neighbor id, the edge weight
-// typedef std::pair<int, float> Edge;
-/// Edgelist structure from one source/target node
 typedef std::vector<int> Edgelist;
 /// Graph structure
 typedef std::vector<Edgelist> Graph;
 /// One forward reachable set
-// typedef spp::sparse_hash_set<int> int_unordered_set;
-// typedef spp::sparse_hash_set<int> FRset;
 typedef std::vector<int> FRset;
 /// A set of forward reachable sets
 typedef std::vector<FRset> FRsets;
@@ -36,10 +24,6 @@ typedef std::vector<mRRset> mRRsets;
 
 typedef std::set<int> sint;
 typedef std::vector<sint> vsint;
-
-// /// Define the way of storing results
-// typedef std::tuple<double, double, double, double> Res;
-// typedef std::vector<Res> vecRes;
 
 // size_t is "unsigned (long) int", 0 -- 4 294 967 295
 // int is the same as size_t, while size_t is more suitable to sizeof operator

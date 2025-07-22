@@ -13,21 +13,15 @@ double __eta_left;
 int root_num;
 double residual=0.0, decimal=1.0;
 vector<bool> __Activated;
-// vector<vector<int>> activated_nodes;
 vector<int> seed_set;
 vector<float> cost;
 int round_num=0;
 bool use_UB = true;
-int RR_thr=3000000;
-double RR_step=100000;
 int num_gen = 0;
 int num_addback = 0;
-double regen_threshold=0.15;
-int eta_left_threshold=30;
-int deg_amplifier=1.0; // amplify the in_deg_threshold to make diffusion easier
 
 
-bool do_verify = true;
+bool do_verify = false;
 int pol_node_num_for_accuracy_verification = 20000;
 vint pol_node_num_for_accuracy_verification_list = {10000,20000,30000,40000,50000};
 // vint pol_node_num_for_accuracy_verification_list = {50000};
@@ -36,12 +30,6 @@ int MC_round=10000;
 double eps_for_verification=0.1;
 int eta_for_verification=20000;
 
-// #define debug
-// #define debugroots
-// vector<bool> revised;  // for debug
-// double root_amplifier=1;  // for debug
-// bool suppress_delete_root=false;  // for debug
-// eps is also changed to be 0.2
 
 class Argument{
 public:
@@ -50,23 +38,20 @@ public:
     uint eta_end = 1;
     double eta_step = 0.01;
     string model = "IC";
-    bool Rnd_cost = true;
-    //int simRnd = 100;
+    bool Rnd_cost = false;
     float eps = 0.5;
     double delta=0.01;
-    //double delta_Inf = 0.01;  // 1/numV by default
-    uint format_graph = 0; // 0: do not format graph, 1: form the forward graph, 2: form the reverse graph.
-    vector<string> dataset = {"facebook", "dblp", "flickr","nethept","epinions", "youtube", "pokec", "orkut", "livejournal", "friendster","DBLP_sym","Youtube_sym","twitter","citeseer","Flickr_sym","wikitalk","wikitalkar","sample"};
-    // vector<int> data={4};
-    int dataset_No = 4;  // 17: sample, 10: DBLP_sym, 11: Youtube_sym, 4: epinions
+    vector<string> dataset = {"facebook", "epinions", "dblp","livejournal", "youtube"};
+    // vector<int> data={2};
+    int dataset_No = 2;
     int cur_data;//=data[0];
-    string graph_path="/data/fc/graphInfo/";
-    string pw_path="/data/fc/realization/";
+    string graph_path="../dataset/";
+    string pw_path="../dataset/";
     string result_dir = "../results/backup.txt";
     int run_times=1;
     int times=0;
     int batch=2;
-    int linear_search_thr=0;  // recommended 50 for formal running
+    int linear_search_thr=0;
     bool seed_out=true;
     bool gene_ini_pw=false;
     bool real_time_pw=false;
@@ -77,11 +62,6 @@ public:
     
     Argument()
     {
-        #ifdef xxx
-        // dataset_No=5;
-        real_time_pw = true;
-        deg_amplifier=1.3;
-        #endif
     }
     void arg_update(int argn, char** argv)
     {
@@ -89,10 +69,6 @@ public:
         {
             if (argv[i] == string("-model"))
                 model = argv[i + 1];
-            // if (argv[i] == string("-format_graph"))
-            //     format_graph = stoi(argv[i + 1]);
-            // if (argv[i] == string("-simRnd"))
-            //     simRnd = stoi(argv[i + 1]);
             if (argv[i] == string("-dataset_No"))
                 dataset_No = stoi(argv[i + 1]);
             if (argv[i] == string("-Rnd_cost"))
@@ -108,7 +84,12 @@ public:
             if (argv[i] == string("-times"))
                 times = stoi(argv[i + 1]);
             if (argv[i] == string("-gene_ini_pw"))
-                gene_ini_pw = stoi(argv[i + 1]);
+            {
+                if(argv[i + 1] == string("true"))
+                    gene_ini_pw = true;
+                else
+                    gene_ini_pw = false;
+            }
             if (argv[i] == string("-real_time_pw"))
                 real_time_pw = stoi(argv[i + 1]);
             if (argv[i] == string("-left_num"))
@@ -132,8 +113,6 @@ public:
     void Initialization()
     {
         __Activated.clear();
-        // activated_nodes.clear();
-        // activated_nodes.push_back({});
         seed_set.clear();
         cost.clear();
         if(batch<1)
@@ -145,29 +124,18 @@ public:
         {
             cout<< "The accuracy verification is enabled, the number of polluted nodes is " << pol_node_num_for_accuracy_verification << ", the number of seeds is " << seed_num_for_accuracy_verification << ", the MC_round is "<<MC_round<<", the eta_for_verification is "<<eta_for_verification<<", eps_for_verification is "<<eps_for_verification<<endl;
         }
-        // if (format_graph != 0)
-        // {
-        //     for(auto k:data)
-        //     {
-        //         string dataset_dir = graph_path + dataset[k];
-        //         GraphBase::format_graph(dataset_dir, format_graph - 1);
-        //     }
-        //     exit(0);
-        // }
-        // string parameter_str = "# The parameters are: Rnd_cost=" + to_string(Rnd_cost) + ", model=" + model+", eps_Inf="+to_string(eps);
-        // cout << parameter_str << endl;
-        // result_bk.open(result_dir, ios::app);
-        // assert(!result_bk.fail());
-        // result_bk << parameter_str << endl;
-        // result_bk.close();
+        string parameter_str = "# The parameters are: Rnd_cost=" + to_string(Rnd_cost) + ", model=" + model+", eps_Inf="+to_string(eps);
+        cout << parameter_str << endl;
+        result_bk.open(result_dir, ios::app);
+        assert(!result_bk.fail());
+        result_bk << parameter_str << endl;
+        result_bk.close();
     }
     void load_cost_graph(int k)
     {
         cur_data=k;
         string dataset_dir = graph_path + dataset[k];
         GraphBase::load_graph_directly_nbr_sorted(dataset_dir, O_graph, R_graph);
-        // R_graph = GraphBase::load_graph(dataset_dir, 1);
-        // O_graph = GraphBase::load_graph(dataset_dir, 0);
         numV=static_cast<int>(R_graph.size());
         __numV_left=numV;
         round_num=0;
@@ -175,7 +143,7 @@ public:
         Inv_inDeg.resize(numV);
         for(int i=0;i<numV;i++)
         {
-            Inv_inDeg[i]=static_cast<float>(1.0/R_graph[i].size())*deg_amplifier;
+            Inv_inDeg[i]=static_cast<float>(1.0/R_graph[i].size());
         }
 
         cost.resize(numV);
@@ -203,14 +171,9 @@ public:
         for (int i = 0; i < numV; i++)
         {
             inFile >> cost[i];
-            assert(cost[i] >= 0 && cost[i] <= 1);
+            // assert(cost[i] >= 0 && cost[i] <= 1);
         }
         inFile.close();
-        // cout<<"==================Using uniform costs!!!==============="<<endl;
-        // for (size_t i = 0; i < numV; i++)
-        // {
-        //     cost[i]=1.0;
-        // }
         if(gene_ini_pw)
         {
             for (int i = 0; i < run_times; i++){
@@ -255,7 +218,6 @@ public:
                     {
                         out_pw<<i<<" "<<PO[i][j]<<endl;
                     }
-                    // out_pw<<endl;
                 }
                 out_pw.close();
             }

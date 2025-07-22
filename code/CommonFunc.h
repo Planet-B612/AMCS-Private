@@ -35,13 +35,6 @@ bool comp(tuple<int, int, int> a, tuple<int, int, int> b)
 	return get<1>(a) < get<1>(b);
 }; // sort in ascending order. the smaller, the earlier
 
-// /// Max and Min
-// template <typename _Ty>
-// static inline _Ty MAXX(_Ty a, _Ty b) {return a>b ? a : b;}
-
-// template <typename _Ty>
-// static inline _Ty MINN(_Ty a, _Ty b) {return a>b ? b : a;}
-
 /// Math, pow2
 static inline double pow2(const double t)
 {
@@ -88,25 +81,6 @@ static inline void loginfo(const string title, _Ty val)
 {
 	cout << title << ": " << val << endl;
 }
-
-/// Normalize the probabilities to a accumulative format, e.g., [0.2, 0.5, 0.3]->[0.2, 0.7, 1.0]
-// static inline void to_normal_accum_prob(Graph &vecGraph)
-// {
-// 	for (auto &nbrs : vecGraph)
-// 	{
-// 		float accumVal = float(0.0);
-// 		for (auto &nbr : nbrs)
-// 		{
-// 			accumVal += get<1>(nbr);
-// 			get<1>(nbr) = accumVal;
-// 		}
-// 		// Normalization
-// 		for (auto &nbr : nbrs)
-// 		{
-// 			get<1>(nbr) /= accumVal;
-// 		}
-// 	}
-// }
 
 /// Make the vector to a min-heap.
 inline void make_min_heap(Nodelist &vec)

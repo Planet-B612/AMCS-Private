@@ -54,6 +54,7 @@ public:
 	std::random_device rd; // initialize random number generator
 
 	double mRR_traversal_time = 0.0;
+	double regen_threshold=0.2;
 
 	explicit mRRcollection(Argument &arg)
 	{
@@ -543,24 +544,6 @@ public:
 				v_roots.erase(v_roots.begin() + i);
 			}
 		}
-#ifdef DEBUG
-		// if (del_nodes_check(mRRid, del_nodes))
-		// {
-		// 	cout << __LINE__ << ": Error: del_nodes_check failed in mRR_update, mRRid=" << mRRid << endl;
-		// 	exit(1);
-		// }
-		if (v_roots_check(mRRid, string(__func__) + " end"))
-		{
-			cout << __LINE__ << ": Error: v_roots_check failed in mRR_update, mRRid=" << mRRid << endl;
-			exit(1);
-		}
-		if (min_tree >= mRR_size)
-		{
-			cout << __LINE__ << ": Error: min_tree > mRR_size in mRR_update, mRRid=" << mRRid << ", min_tree=" << min_tree << ", mRR_size=" << mRR_size << endl;
-			mRR_out(mRRid);
-			exit(1);
-		}
-#endif
 		for (int i = affected_next_layer_beg - 1; i >= affected_layer_beg; i--)
 		{
 			int node = min_tree_RR[i];
@@ -676,13 +659,6 @@ public:
 				layer_end = RR.size();
 			}
 		}
-#ifdef DEBUG
-		if (FR_reverse_check_hash(mRRid, mRR_copy, "mRR_update end"))
-		{
-			cout << __LINE__ << ", Error: FR_reverse_check_hash" << endl;
-			exit(1);
-		}
-#endif
 
 		for (const auto &RR : mRR_copy)
 		{
@@ -707,13 +683,6 @@ public:
 				__vecTree[node] = -1;
 			}
 		}
-// reset all static variables
-#ifdef DEBUG
-		if (v_roots_check(mRRid, string(__func__) + " end"))
-		{
-			exit(1);
-		}
-#endif
 		mRR_size = mRR.size();
 		int safe_size = min_tree;
 		if (min_tree >= mRR_size)
@@ -742,12 +711,6 @@ public:
 			__vecNewTree[root] = -1; // reset the tree id
 		}
 		vecRoot_num[mRRid] = mRR_size + v_roots.size();
-#ifdef DEBUG
-		if (synthetic_check(mRRid, string(__func__) + " end", 1, 1, 1, 0, 1, 1))
-		{
-			exit(1);
-		}
-#endif
 	}
 
 
@@ -778,12 +741,6 @@ public:
 		{
 			__vecTree[root] = 1024; // a root
 		}
-#ifdef DEBUG
-		if (v_roots_check(mRRid, string(__func__) + " end"))
-		{
-			exit(1);
-		}
-#endif
 		for (int j = 0; j < num; j++) // generate new roots
 		{
 			int root = dsfmt_gv_genrand_uint32_range(__numV);
@@ -866,18 +823,6 @@ public:
 				}
 			}
 		}
-#ifdef DEBUG
-		if (v_roots_check(mRRid, string(__func__) + " end"))
-		{
-			exit(1);
-		}
-		mRRset a = {{}};
-		if (FR_reverse_check_hash(mRRid, a, "add_root"))
-		{
-			cout << __LINE__ << ", Error: FR_reverse_check_hash" << endl;
-			exit(1);
-		}
-#endif
 		for (const auto &RR : mRR)
 		{
 			for (auto &node : RR)
@@ -898,12 +843,6 @@ public:
 		{
 			__vecTree[root] = -1;
 		}
-#ifdef DEBUG
-		if (synthetic_check(mRRid, string(__func__) + " end", 0, 1, 1, 0, 1, 1))
-		{
-			exit(1);
-		}
-#endif
 		return;
 	}
 
@@ -1027,7 +966,7 @@ public:
 
 	void out_PO()
 	{
-		std::ofstream po("/data/fc/graphInfo/new/sample_po.txt");
+		std::ofstream po("../dataset/sample_po.txt");
 		for (long unsigned int i = 0; i < PO.size(); i++)
 		{
 			if (PO[i].size() > 0)
@@ -1043,7 +982,7 @@ public:
 
 	void out_graph(Graph g)
 	{
-		std::ofstream out_g("/data/fc/graphInfo/new/test_graph.txt");
+		std::ofstream out_g("../dataset/test_graph.txt");
 		for (long unsigned int k = 0; k < g.size(); k++)
 		{
 			out_g << k << ": ";

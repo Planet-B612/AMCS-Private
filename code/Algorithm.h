@@ -24,8 +24,6 @@ private:
 	double total_theta=0;
 	string  _cascadeModel;
 	vector<tuple<int, int, double, int>> ratio_plain, ratio_UB;
-	// vector<double> vec_UB; // store the upper bound of coverage for each node
-	// vector<double> vec_LB;
 	vint vec_deg;
 	string model="IC";
 	
@@ -36,7 +34,9 @@ private:
 	int deg=0;
 	double approx=1.0;
 	int theta=0;
-	int ending_rnd=3000000;  // not needed, if q_ratio is properly set. sample: 4, facebook: 80, dblp: 3000. Let it be a large value, so that it will never enter the ending round to generate fresh mRRsets.
+	int RR_thr=3000000;
+	double RR_step=100000;
+	int ending_rnd=3000000;  // not needed, if q_ratio is properly set. Let it be a large value, so that it will never enter the ending round to generate fresh mRRsets.
 	const int root_num_bound=250; // try to delete unnecessary mRR-sets when the number of roots in an mRR exceeds this value. sample:0, facebook: 25, dblp: 250
 	const int window_size=5;  // sample:2, facebook: 3, dblp: 5
 	bool in_ending_rnd=false;
@@ -51,6 +51,7 @@ private:
 	// double total_build_seedset_time = 0;
 	float __left_num = 600.0;
 	float __over_pnodes = 10.0;
+	int eta_left_threshold=30;
 
 public:
 	mRRcollection RR;
@@ -68,8 +69,6 @@ public:
 		__dataset_No = arg.dataset_No;
 		__left_num = arg.left_num;
 		__over_pnodes = arg.over_pnodes;
-		// vec_UB= vector<double>(__numV, 0.0);
-		// vec_LB= vector<double>(__numV, 0.0);
 		vec_deg= vector<int>(__numV, 0);
 		model=arg.model;
 	}
@@ -129,7 +128,6 @@ public:
 			while(get<3>(ratio_plain[0])!=i)
 			{
 				seed=get<0>(ratio_plain[0]);
-				// int nodeDeg=get<1>(ratio_plain[0]);
 				int nodeDeg=vec_deg[seed];  // RR_Mark is shared throughout the selection of this batch. Thus, true states will be taken account repeatedly. Each time the number of true states is actually the total number.
 				for(int RRId: RR._FRsets[seed])
 				{
@@ -138,7 +136,6 @@ public:
 					if((RR_Mark[RRId]==true)) 	nodeDeg--;  // may need to check RRId<theta, since acessing a value outside RR_Mark is permitted in C++  // no need to check RRId>=theta, since nodeDeg only counts deg in current mRR-sets
 				}
 				assert(nodeDeg>=0);
-				// double nodeDeg_UB=1.0*(nodeDeg+a_2+sqrt(2.0*a_2*nodeDeg+a_2*a_2));
 				tuple<int,int, double, int> updated_node=make_tuple(seed,nodeDeg, nodeDeg/(cost)[seed],i);
 				max_heap_replace_max_value(ratio_plain, updated_node);
 			}
@@ -193,13 +190,14 @@ public:
 		{			
 			delta=eps/(100.0*(1-1/2.71828)*(1-eps)*__eta_left);
 			double eps_hat=99.0*eps/(100.0-eps);
+			double eps_prime=eps_hat/(2.0-eps_hat);
 			const double alpha = sqrt(log(6.0 / delta));
 			const double beta = sqrt((logcnk(__numV_left, batch_size) + log(6.0 / delta)) / approx);
 
 			theta = 2 * (alpha + beta)* (alpha + beta);
-			theta_max = 2 * __numV_left*(alpha + beta)*(alpha + beta) / eps_hat / eps_hat / 1.0 * (batch_size);
+			theta_max = 2 * __numV_left*(alpha + beta)*(alpha + beta) / eps_prime / eps_prime / 1.0 * (batch_size);
 
-			i_max = ceil(log(__numV_left / batch_size / eps_hat / eps_hat) / log(2)) + 1;
+			i_max = ceil(log(__numV_left / batch_size / eps_prime / eps_prime) / log(2)) + 1;
 
 			a_1 = log(3 * i_max / delta) + logcnk(__numV_left, batch_size);
 			a_2 = log(3 * i_max / delta);
@@ -242,7 +240,7 @@ public:
 				return;
 			}
 			pre_theta=theta;
-			if(theta>=RR_thr)  // modify the increase of mRR-sets from double to linear
+			if(theta>=RR_thr)
 			{
 				theta+=RR_step;
 			}
@@ -277,9 +275,7 @@ public:
 			if(__eta_left<eta_left_threshold)
 			{
 				in_ending_rnd=true;
-				// cout<<"Entering the ending round"<<endl;
 				RR.refresh_RRsets();
-					// cout<<"Refreshed the RR-sets complete"<<endl;
 			}
 
 			if((__eta_left)<=batch_size)
@@ -321,25 +317,6 @@ public:
 			(__eta_left)-=counter;
 
 			vec_mRR_num[round_num] = theta;
-
-			// if(1.0*(__numV_left)/(__eta_left)>root_num_bound)
-			// {
-			// 	vec_mRR_size[window_beg+window_size]=theta;
-			// 	if(max_size_within_window<=theta)  // if previous max size > theta, and the earliest size in the window is not the previous max_size, no thing needs to be done
-			// 	{
-			// 		max_size_within_window=theta;
-			// 	}
-			// 	else if(vec_mRR_size[window_beg]==max_size_within_window)  // the element removed from the window is not the previous maximum one
-			// 	{
-			// 		max_size_within_window=*max_element(vec_mRR_size.begin()+window_beg+1, vec_mRR_size.begin()+window_beg+1+window_size);
-			// 	}
-			// 	window_beg++;
-			// 	if(RR._num_mRRsets>max_size_within_window)
-			// 	{
-			// 		// cout << "Truncating the mRR-sets at round "<<(round_num)<<endl;
-			// 		RR.refresh_FRmRRsets(max_size_within_window);
-			// 	}
-			// }
 			if(decimal>root_num_bound && round_num > window_size && in_ending_rnd==false)
 			{
 				window_beg = round_num - window_size;
@@ -352,7 +329,7 @@ public:
 			}
 	
 			round_num++;
-			result<<(round_num)<<", \t"<<counter<<", \t"<<(__eta_left)<<", \t"<<1.0*(__numV_left)/(__eta_left)<<", \t theta = "<<theta<<"; \t update: "<< RR.num_update <<"\t add root: "<< RR.num_add_root<<" \t delete root: "<<RR.num_delete_root<<", \t"<< disp_mem_usage()<<" MB, \t"<<elapsed.count() << " 秒"<<endl;  // the round that is currently running
+			result<<(round_num)<<", \t"<<counter<<", \t"<<(__eta_left)<<", \t"<<1.0*(__numV_left)/(__eta_left)<<", \t theta = "<<theta<<"; \t update: "<< RR.num_update <<"\t add root: "<< RR.num_add_root<<" \t delete root: "<<RR.num_delete_root<<", \t"<< disp_mem_usage()<<" MB, \t"<<elapsed.count() << " s"<<endl;  // the round that is currently running
 			RR.num_update=0;
 			RR.num_add_root=0;
 			RR.num_delete_root=0;
@@ -361,8 +338,6 @@ public:
 		auto single_end = std::chrono::high_resolution_clock::now();
 		std::chrono::duration <double> single_elapsed = single_end - single_start;
 		result.close();
-		// cout << "build seed set traversal time " << total_build_seedset_time <<endl;
-		// cout << "mRR traversal time " <<RR.mRR_traversal_time <<endl;
 		cout << "Single time " << single_elapsed.count() << " s" << endl;
 		cout << "Single spread " << (-(__eta_left))+ __eta*__numV <<endl;
 		return make_tuple(total_theta, RR.num_update, RR.num_add_root, RR.num_delete_root, single_elapsed.count(),(-(__eta_left))+ __eta*__numV);
@@ -371,14 +346,6 @@ public:
 	tuple<double,double,double,double,double> accuracy_verification()
 	{
 		double update_estimation, RR_estimation=0.0, MC_estimation=0.0, inf_LB=0.0, inf_UB=0.0;
-
-		// std::sort(pol_node_num_for_accuracy_verification.begin(), pol_node_num_for_accuracy_verification.end());
-		// int max_pol_node_num = pol_node_num_for_accuracy_verification.back();
-		// if(pol_node_num_for_accuracy_verification+eta_for_verification>__numV || pol_node_num_for_accuracy_verification<0)
-		// {
-		// 	cout<<"The number of polluted nodes for accuracy verification is not valid, please check the input."<<endl;
-		// 	return make_tuple(0.0, 0.0, 0.0, 0.0, 0.0);
-		// }
 		if(eta_for_verification<seed_num_for_accuracy_verification)
 		{
 			cout<<"The number of seeds for accuracy verification is larger than the number of nodes left, please check the input."<<endl;

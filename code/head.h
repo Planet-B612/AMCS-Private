@@ -45,19 +45,3 @@ this_is_deprecated
 #include <fcntl.h>
 #include <unordered_set>
 #include <set>
-    // #include <assert.h>
-
-    ///  Self-defined head files
-    // #include "Algorithm.h"
-    // #include "Argument.h"
-    // #include "CommonFunc.h"
-    // #include "graph.h"
-    // #include "heap.h"
-    // #include "Inf_Graph.h"
-    // #include "Memory.h"
-    // #include "MemoryUsage.h"
-    // #include "RRcollection.h"
-    // #include "serialize.h"
-    // #include "FileCtrl.h"
-    // #include "Timer.h"
-    // #include "../dSFMT/dSFMT.h"

@@ -1,4 +1,4 @@
-dataset=("facebook" "dblp" "flickr" "nethept" "epinions" "youtube" "pokec" "orkut" "livejournal" "friendster" "DBLP_sym" "Youtube_sym" "twitter" "citeseer" "Flickr_sym" "wikitalk" "wikitalkar")
+dataset=("facebook" "epinions" "livejournal" "DBLP_sym" "Youtube_sym")
 seed_num=500
 MC_round=100000
 eta=20000

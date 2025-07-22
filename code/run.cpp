@@ -20,8 +20,6 @@ int main(int argn, char **argv)
     R_graph.clear(), O_graph.clear();  // global variables
     dsfmt_gv_init_gen_rand(static_cast<uint32_t>(time(nullptr)));  // the type must be uint32_t, to be accord with the function definition
     arg.arg_update(argn, argv);
-    // std::fstream result_bk("../results/backup", ios::app);
-    // assert(!result_bk.fail());
     double avg_cost = 0.0;
     double avg_time = 0.0;
     while(arg.times < arg.run_times && do_verify==false)
@@ -29,20 +27,6 @@ int main(int argn, char **argv)
         arg.Initialization();
         auto k = arg.dataset_No;
         arg.load_cost_graph(k);
-        #ifdef DEBUG
-        if(arg.graph_sort_check(O_graph)==false)
-        {
-            cout << "O_Graph sort check failed!" << endl;
-            exit(1);
-        }
-        if(arg.graph_sort_check(R_graph) == false)
-        {
-            cout << "R_Graph sort check failed!" << endl;
-            exit(1);
-        }
-        #endif
-        // if(k==0) arg.eta_0=0.95;
-        // if(k==1) arg.eta_0=0.1;
         if (arg.eta_0 > 1) arg.eta_0 = arg.eta_0/(1.0*arg.numV);
         double total_cost=0.0;
         __eta_left = (arg.eta_0 ) * arg.numV;
