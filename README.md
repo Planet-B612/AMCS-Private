@@ -57,6 +57,3 @@ The format of the output is like
 (dblp,eta=10000, cost=1.13, per=1.0, time=589.36)
 
 which means the dataset running on is dblp; the total cost spent is 1.13; the percentage of diffusions reaching $\eta$ is 100%; and the running time is 589.36 seconds.
-
- <!-- This can also be done by passing the arguments to.
-please set the arguments `gene_ini_pw=true` and `run_times=`$k$ in `Argument.h`. Next,  -->
