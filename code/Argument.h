@@ -24,7 +24,6 @@ int num_addback = 0;
 bool do_verify = false;
 int pol_node_num_for_accuracy_verification = 20000;
 vint pol_node_num_for_accuracy_verification_list = {10000,20000,30000,40000,50000};
-// vint pol_node_num_for_accuracy_verification_list = {50000};
 ulint seed_num_for_accuracy_verification = 500;
 ulint MC_round=10000;
 double eps_for_verification=0.1;
@@ -34,34 +33,23 @@ ulint eta_for_verification=20000;
 class Argument{
 public:
     float eta_0 = 10000;
-    uint eta_start = 0;
-    uint eta_end = 1;
-    double eta_step = 0.01;
     string model = "IC";
     bool Rnd_cost = false;
-    float eps = 0.5;
+    float eps = 0.7;
     double delta=0.01;
     vector<string> dataset = {"facebook", "epinions", "dblp","livejournal", "youtube"};
-    // vector<int> data={2};
     int dataset_No = 2;
-    int cur_data;//=data[0];
     string graph_path="../dataset/";
     string pw_path="../dataset/";
-    string result_dir = "../results/backup.txt";
     int run_times=1;
     int times=0;
     int batch=2;
-    int linear_search_thr=0;
     bool seed_out=true;
     bool gene_ini_pw=false;
     bool real_time_pw=false;
     int numV=1;
-    int eta_left_threshold = 5;
-    float regen_threshold=0.15;
-    int root_num_bound = 250;
     float left_num = 100.0;
     float over_pnodes = 10.0;
-    std::ofstream result_bk;
     
     Argument()
     {
@@ -70,8 +58,6 @@ public:
     {
         for (int i = 0; i < argn; i++)
         {
-            if (argv[i] == string("-model"))
-                model = argv[i + 1];
             if (argv[i] == string("-dataset_No"))
                 dataset_No = stoi(argv[i + 1]);
             if (argv[i] == string("-Rnd_cost"))
@@ -89,25 +75,15 @@ public:
                 batch = stof(argv[i + 1]);
             if (argv[i] == string("-run_times"))
                 run_times = stoi(argv[i + 1]);
-            if (argv[i] == string("-times"))
+            if (argv[i] == string("-times")) 
                 times = stoi(argv[i + 1]);
             if (argv[i] == string("-gene_ini_pw"))
             {
                 if(argv[i + 1] == string("true"))
                     gene_ini_pw = true;
                 else
-                    gene_ini_pw = false;
+                    real_time_pw = true;
             }
-            if (argv[i] == string("-real_time_pw"))
-                real_time_pw = stoi(argv[i + 1]);
-            if (argv[i] == string("-left_num"))
-                left_num = stof(argv[i + 1]);
-            if (argv[i] == string("-over_pnodes"))
-                over_pnodes = stof(argv[i + 1]);
-            if (argv[i] == string("-del_num"))
-                pol_node_num_for_accuracy_verification= stoi(argv[i + 1]);
-            if (argv[i] == string("-seed_num"))
-                seed_num_for_accuracy_verification= stoi(argv[i + 1]);
             if (argv[i] == string("-do_verify"))
             {
                 if (argv[i + 1] == string("true"))
@@ -115,16 +91,6 @@ public:
                 else
                     do_verify = false;
             }
-            if (argv[i] == string("-MC_round"))
-                MC_round = stoi(argv[i + 1]);
-            if (argv[i] == string("-eps_for_verification"))
-                eps_for_verification = stof(argv[i + 1]);
-            if (argv[i] == string("-eta_for_verification"))
-                eta_for_verification = stof(argv[i + 1]);
-            if (argv[i] == string("-regen"))
-                regen_threshold = stof(argv[i + 1]);
-            if (argv[i] == string("root_nbound"))
-                root_num_bound = stoi(argv[i + 1]);
             if (argv[i] == string("-Rnd_cost"))
             {
                 if(argv[i + 1] == string("true"))
@@ -150,14 +116,10 @@ public:
         }
         string parameter_str = "# The parameters are: Rnd_cost=" + to_string(Rnd_cost) + ", model=" + model+", eps_Inf="+to_string(eps);
         cout << parameter_str << endl;
-        result_bk.open(result_dir, ios::app);
-        assert(!result_bk.fail());
-        result_bk << parameter_str << endl;
-        result_bk.close();
     }
+    
     void load_cost_graph(int k)
     {
-        cur_data=k;
         string dataset_dir = graph_path + dataset[k];
         GraphBase::load_graph_directly_nbr_sorted(dataset_dir, O_graph, R_graph);
         numV=static_cast<int>(R_graph.size());
@@ -174,7 +136,6 @@ public:
         fill(cost.begin(), cost.end(), 1.0);
         __Activated.resize(numV);
         fill(__Activated.begin(), __Activated.end(), false);
-        //eta=(eta_0 + 0.02 * k)*numV;
         string cost_file;
         if (Rnd_cost)
         {

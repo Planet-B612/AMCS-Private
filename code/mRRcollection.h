@@ -47,28 +47,22 @@ public:
 	int num_delete_root_this_round = 0;
 	double build_mRRset_time = 0.0;
 	double revise_mRRset_time = 0.0;
-	float __regen_threshold = 0.15; 
+	float __regen_threshold = 0.2; 
 	int __root_num_bound = 250;
 	vvint vv_polluted_nodes;
 	vvint vv_virtual_roots;
 	std::random_device rd; // initialize random number generator
-
-	double mRR_traversal_time = 0.0;
-	double regen_threshold=0.2;
 
 	explicit mRRcollection(Argument &arg)
 	{
 		__arg = &arg;
 		__numV = arg.numV;
 		_FRsets = FRsets(__numV);
-		__regen_threshold = arg.regen_threshold;
-		__root_num_bound = arg.root_num_bound;
 		__vecVisitBool = std::vector<bool>(__numV, false);
 		__vecTree = std::vector<int>(__numV, -1);
 		__vecNewTree = std::vector<int>(__numV, -1);
 		__vecVisitNode = Nodelist(__numV);
 		_cascadeModel = arg.model;
-		result = arg.result_dir;
 		PO.resize((__numV), vector<int>());
 		if (arg.real_time_pw == true)
 		{
@@ -283,8 +277,6 @@ public:
 				}
 			}
 		}
-		auto single_end = std::chrono::high_resolution_clock::now();
-		revise_mRRset_time += std::chrono::duration<double>(single_end - single_start).count();
 		
 		if (prevSize < numSamples)
 		{
@@ -296,13 +288,10 @@ public:
 			vecRoot_num.resize(numSamples);
 		}
 
-		single_start = std::chrono::high_resolution_clock::now();
 		for (auto i = prevSize; i < numSamples; i++)  // if the number of previous mRR-sets is not enough, new mRR-sets will be generated
 		{
 			build_one_mRRset_tree(i, root_num, residual);
 		}
-		single_end = std::chrono::high_resolution_clock::now();
-		build_mRRset_time += std::chrono::duration<double>(single_end - single_start).count();
 	}
 
 	int build_one_mRRset_tree(int mRRid, int root_num, double residual)
