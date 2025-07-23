@@ -38,11 +38,5 @@ results*/
 .vscode/
 *.sh
 acc_v*
-rundebug
-test
-profile*
 run
-runlog
-runtime
-.gitignore
 *.out
