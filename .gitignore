@@ -32,6 +32,15 @@
 *.app
 
 log*/
-result*/
-dSFMT/
+test*
+results*/
+# dSFMT/
 .vscode/
+*.sh
+acc_v*
+rundebug
+test
+profile*
+run
+runlog
+runtime
