@@ -3,7 +3,7 @@
 In this repository, we present the implementation of the EMASS framework, proposed in the paper titled "Efficient Approximation Algorithms for Adaptive Minimum Cost Seed Selection with Improved Guarantees".
 
 ## Required Environment
-Please run the code on Linux based platforms, where g++ also is installed and the version of C++ should be at least C++ 11.
+Please run the code on Linux based platforms, where g++ is installed and the version of C++ should be at least C++ 11.
 
 ## Input
 ### 1. The Dataset
@@ -16,12 +16,12 @@ Then, the generation of user costs based on the degree (i.e., $c(u)=0.01(d_{in}(
 
 `./Gene_userInfo -Rnd_cost false`.
 
-For the random costs ($\forall u\in V, c(u)\sim U(0,1)$), the command is
+For the random costs ($\forall u\in V, c(u)\sim U(0,1)$), the reviewer may execute
 
 `./Gene_userInfo -Rnd_cost true`.
 
 ### 3. Generate Realizations
-To generate $k$ realizations, please make the file using `make run` under the directory of `run.cpp` Then, the realizations can be derived by simply executing 
+To generate $k$ realizations, please make the file using `make run` under the directory of `run.cpp`. Then, the realizations can be derived by
 
 `./run -gene_ini_pw true -run_times k`
 
@@ -54,6 +54,6 @@ The command for conducting correctness verification is
 
 The format of the output is like
 
-(dblp,eta=10000, cost=1.13, per=1.0, time=589.36)
+(dblp, eta=10000, cost=102.13, per=1.0, time=1589.36)
 
-which means the dataset running on is dblp; the total cost spent is 1.13; the percentage of diffusions reaching $\eta$ is 100%; and the running time is 589.36 seconds.
+which means the dataset running on is dblp; the total cost spent is 102.13; the percentage of diffusions reaching $\eta$ is 100%; and the running time is 1589.36 seconds.
