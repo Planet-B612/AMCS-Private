@@ -33,10 +33,6 @@ public:
 	FRsets _FRsets;
 	mRRsets _mRRsets;
 	mRRsets vec_mRR_layer;
-	// #ifdef DEBUG
-	vsint vec_hash_FR;
-	vsint vec_hash_mRR;
-	// #endif // !NDEBUG
 	vint vecRoot_num;
 	ulint _num_mRRsets = 0;
 	int pre_root_num = 0;
@@ -49,6 +45,10 @@ public:
 	int num_update_this_round=0;
 	int num_add_root_this_round = 0;
 	int num_delete_root_this_round = 0;
+	double build_mRRset_time = 0.0;
+	double revise_mRRset_time = 0.0;
+	float __regen_threshold = 0.15; 
+	int __root_num_bound = 250;
 	vvint vv_polluted_nodes;
 	vvint vv_virtual_roots;
 	std::random_device rd; // initialize random number generator
@@ -61,13 +61,10 @@ public:
 		__arg = &arg;
 		__numV = arg.numV;
 		_FRsets = FRsets(__numV);
-#ifdef DEBUG
-		vec_hash_FR.resize(__numV);
-#endif
-
+		__regen_threshold = arg.regen_threshold;
+		__root_num_bound = arg.root_num_bound;
 		__vecVisitBool = std::vector<bool>(__numV, false);
 		__vecTree = std::vector<int>(__numV, -1);
-		// __vecSeq = std::vector<int>(__numV, -1);
 		__vecNewTree = std::vector<int>(__numV, -1);
 		__vecVisitNode = Nodelist(__numV);
 		_cascadeModel = arg.model;
@@ -114,13 +111,13 @@ public:
 	int realization(Nodelist seeds)
 	{
 		int curr_Node = 0, numVisitNode = 0;
-		int counter_real = 0; // local counter not used
+		int counter_real = 0; // local counter
 		for (auto seed : seeds)
 		{
 			++counter_real;
 			(__Activated)[seed] = true;
 			__vecVisitNode[numVisitNode++] = seed;
-			for (const auto &rrid : _FRsets[seed])
+			for (const ulint &rrid : _FRsets[seed])
 			{
 				if (rrid >= _num_mRRsets)
 					continue;
@@ -137,7 +134,7 @@ public:
 				__vecVisitNode[numVisitNode++] = v;
 				++counter_real;
 				(__Activated)[v] = true;
-				for (const auto &rrid : _FRsets[v])
+				for (const ulint &rrid : _FRsets[v])
 				{
 					if (rrid >= _num_mRRsets)
 						continue;
@@ -173,8 +170,6 @@ public:
 		return counter_real;
 	}
 
-#include "test_ic.h"
-
 	/// Generate a set of n mRR sets
 	void build_n_mRRsets_tree(const ulint numSamples, const int pre_theta)
 	{
@@ -189,10 +184,9 @@ public:
         std::mt19937 gen(rd());
         std::binomial_distribution<int> dist(num_revise_RR, residual);
         ceil_root_RR=dist(gen);
-		#ifdef DEBUG
-		int original_ceil_root_RR=ceil_root_RR;
-		#endif
 		int num_polluted=0, root_num_1=root_num+1;
+
+		auto single_start = std::chrono::high_resolution_clock::now();
 		for(ulint i=pre_theta;i<num_revise_RR;i++) 
 		{
 			mRR_mark[i]=vv_polluted_nodes[i].size();
@@ -201,8 +195,8 @@ public:
 				num_polluted++;
 			}
 		}
-		num_update_this_round+=num_polluted;
-		if(pre_theta>100 && (1.0*(num_polluted)/pre_theta>regen_threshold))  // brute regen is needed
+		
+		if(pre_theta>100 && (1.0*(num_polluted)/(numSamples-pre_theta)>__regen_threshold))  // brute regen is needed
 		{
 			refresh_FRmRRsets(pre_theta);
 			num_revise_RR=0;
@@ -263,6 +257,7 @@ public:
 					}
 					else
 					{
+						// auto single_start = std::chrono::high_resolution_clock::now();
 						add_root(i, -root_diff);
 						num_add_root++;
 						num_add_root_this_round++;
@@ -288,41 +283,40 @@ public:
 				}
 			}
 		}
+		auto single_end = std::chrono::high_resolution_clock::now();
+		revise_mRRset_time += std::chrono::duration<double>(single_end - single_start).count();
+		
 		if (prevSize < numSamples)
 		{
 			_num_mRRsets = numSamples;
 			vv_virtual_roots.resize(numSamples);
 			_mRRsets.resize(numSamples);
 			vec_mRR_layer.resize(numSamples);
-#ifdef DEBUG
-			vec_hash_mRR.resize(numSamples);
-#endif // !NDEBUG
 			vv_polluted_nodes.resize(numSamples);
 			vecRoot_num.resize(numSamples);
 		}
+
+		single_start = std::chrono::high_resolution_clock::now();
 		for (auto i = prevSize; i < numSamples; i++)  // if the number of previous mRR-sets is not enough, new mRR-sets will be generated
 		{
 			build_one_mRRset_tree(i, root_num, residual);
 		}
+		single_end = std::chrono::high_resolution_clock::now();
+		build_mRRset_time += std::chrono::duration<double>(single_end - single_start).count();
 	}
 
 	int build_one_mRRset_tree(int mRRid, int root_num, double residual)
-	// Each adj_list in in the form of adjacency list, so that the first node of each entry automatically constitutes the original __vecVisitNode
 	{
 		int root;
 		root_num += (dsfmt_gv_genrand_open_close() <= residual);
 		vecRoot_num[mRRid] = root_num;
 		mRRset &mRR = _mRRsets[mRRid];
-#ifdef DEBUG
-		sint &mRR_hash = vec_hash_mRR[mRRid];
-#endif // !NDEBUG
 		mRR.resize(root_num);
 		auto &vec_RR_layer = vec_mRR_layer[mRRid];
 		vec_RR_layer.resize(root_num);
 		for (int i = 0; i < root_num; i++) // roots should be independent, and thus are selected in advance, while the diffusion from them is dependent
 		{
 			root = dsfmt_gv_genrand_uint32_range(__numV);
-			// if(numVisitNode>=__numV_left)  break;  // In the last round, the number of users visited by previous roots may be the whole network
 			while ((__Activated)[root] || __vecVisitBool[root])
 			{
 				root = dsfmt_gv_genrand_uint32_range(__numV);
@@ -330,10 +324,6 @@ public:
 			__vecVisitBool[root] = true; // only record the state of roots, but do not push the root into the queue, since we are not going to diffuse here.
 			_FRsets[root].push_back(mRRid);
 			mRR[i].push_back(root);
-// #ifdef DEBUG
-// 			mRR_hash.insert(root);
-// 			vec_hash_FR[root].insert(mRRid);
-// #endif // !NDEBUG
 		}
 		for (int i = 0; i < root_num; i++)
 		{
@@ -352,10 +342,6 @@ public:
 						if (dsfmt_gv_genrand_open_close() > Inv_inDeg[node])
 							continue;
 						RR.push_back(nbrId);
-// #ifdef DEBUG
-// 						mRR_hash.insert(nbrId);
-// 						vec_hash_FR[nbrId].insert(mRRid);
-// #endif
 						__vecVisitBool[nbrId] = true;
 						_FRsets[nbrId].push_back(mRRid);
 					}
@@ -372,14 +358,12 @@ public:
 				__vecVisitBool[node] = false;
 			}
 		}
-		// vec_value_check(__vecVisitBool, false, 1, string(__func__) + "beg="+to_string(0)+" __vecVisitBool includes TRUE values.");
-		// FR_sorted_check(__func__);
 		return 0;
 	}
 
 	void build_n_mRRsets_fresh_vec(int theta)
 	{
-		for (int i = _num_mRRsets; i < theta; i++) // if the number of previous mRR-sets is not enough, new mRR-sets will be generated
+		for (int i = _num_mRRsets; i < theta; i++) 
 		{
 			build_one_mRRset_fresh_vec(i, root_num, residual);
 		}
@@ -387,12 +371,11 @@ public:
 	}
 
 	int build_one_mRRset_fresh_vec(int mRRid, int root_num, double residual)
-	// Each adj_list in in the form of adjacency list, so that the first node of each entry automatically constitutes the original __vecVisitNode
 	{
 		int numVisitNode = 0, currNode = 0, root;
 		root_num += (dsfmt_gv_genrand_open_close() <= residual);
 		vint roots;
-		for (int i = 0; i < root_num; i++) // roots should be independent, and thus are selected in advance, while the diffusion from them is dependent
+		for (int i = 0; i < root_num; i++) 
 		{
 			root = dsfmt_gv_genrand_uint32_range(__numV);
 			while ((__Activated)[root] || __vecVisitBool[root])
@@ -434,10 +417,6 @@ public:
 	{
 		mRRset &mRR = _mRRsets[mRRid];
 		mRRset &mRR_layer = vec_mRR_layer[mRRid];
-#ifdef DEBUG
-		mRRset pre_mRR = mRR;
-		sint &mRR_hash = vec_hash_mRR[mRRid];
-#endif // !NDEBUG
 		int mRR_size = static_cast<int>(mRR.size());
 		vint &v_roots = vv_virtual_roots[mRRid];
 		ulint v_roots_size = v_roots.size();
@@ -457,9 +436,9 @@ public:
 		}
 		v_roots_size = v_roots.size();
 
-		int min_tree = __numV, affected_layer_idx = __numV, first_del_idx = __numV, min_tree_RR_size;
+		int min_tree = __numV, affected_layer_idx = __numV, first_del_idx = __numV, min_tree_RR_size=0;
 		bool find_del = false;
-		for (int i = 0; i < mRR_size; i++) // mark previous roots, and traverse the mRRset. Traversing from the end is not necessary, since we need to know whether a node us already in the mRR if regenerating.
+		for (int i = 0; i < mRR_size; i++) 
 		{
 			auto &RR = mRR[i];
 			min_tree_RR_size = static_cast<int>(RR.size());
@@ -498,18 +477,8 @@ public:
 		for (int i = affected_next_layer_beg; i < min_tree_RR_size; i++)
 		{
 			__vecTree[min_tree_RR[i]] = __numV;
-#ifdef DEBUG
-			mRR_hash.erase(min_tree_RR[i]);
-#endif
 		}
 		mRRset mRR_copy(mRR_size - min_tree);
-#ifdef DEBUG
-		if (affected_next_layer_beg > min_tree_RR_size)
-		{
-			cout << "Error: affected_next_layer_beg > min_tree_RR_size in mRR_update, mRRid=" << mRRid << ", affected_next_layer_beg=" << affected_next_layer_beg << ", min_tree_RR_size=" << min_tree_RR_size << endl;
-			exit(1);
-		}
-#endif
 		mRR_copy[0].reserve(min_tree_RR_size - affected_next_layer_beg);
 		mRR_copy[0] = vector<int>(std::make_move_iterator(min_tree_RR.begin() + affected_next_layer_beg), std::make_move_iterator(min_tree_RR.end()));
 		
@@ -522,13 +491,10 @@ public:
 			if (!__Activated[RR[0]])
 			{
 				roots.push_back(RR[0]);
-				__vecNewTree[RR[0]] = mRR_size; // should not be added into some tree during the new exploration
+				__vecNewTree[RR[0]] = mRR_size; 
 			}
 			for (const auto &node : RR)
 			{
-#ifdef DEBUG
-				mRR_hash.erase(node);
-#endif // !NDEBUG
 				__vecTree[node] = i;
 			}
 			RR.swap(mRR_copy[i - min_tree]);
@@ -551,9 +517,6 @@ public:
 			{
 				__vecTree[node] = -1;						// necessary to make __vecTree all -1
 				min_tree_RR.erase(min_tree_RR.begin() + i); // remove del_nodes
-#ifdef DEBUG
-				mRR_hash.erase(node);
-#endif // !NDEBUG
 				affected_next_layer_beg--;
 			}
 			else
@@ -563,7 +526,6 @@ public:
 			}
 		}
 		int layer_start = affected_layer_beg, layer_end = affected_next_layer_beg, expand;
-		// min_tree_layer.pop_back();
 		while (layer_start < layer_end)
 		{
 			min_tree_layer.push_back(layer_start);
@@ -577,23 +539,12 @@ public:
 					if (dsfmt_gv_genrand_open_close() > Inv_inDeg[expand])
 						continue;
 					min_tree_RR.push_back(nbrId);
-#ifdef DEBUG
-					mRR_hash.insert(nbrId);
-#endif												// !NDEBUG
 					__vecNewTree[nbrId] = min_tree; // mark the node as in the new mRR
 					if (__vecTree[nbrId] < 0)		// nbrId was not in this mRR previously
 					{
 						auto &frset = _FRsets[nbrId];
 						auto it = lower_bound(frset.begin(), frset.end(), mRRid);
-						// if (it != frset.end() && *it == mRRid)
-						// {
-						// 	cout << "Error: mRRid=" << mRRid << ", nbrId=" << nbrId << " already in _FRsets." << endl;
-						// 	exit(1);
-						// }
 						frset.insert(it, mRRid);
-#ifdef DEBUG
-						vec_hash_FR[nbrId].insert(mRRid);
-#endif // !NDEBUG
 					}
 				}
 			}
@@ -618,9 +569,6 @@ public:
 			auto &RR = mRR[mRR_size + i];
 			auto &RR_layer = mRR_layer[mRR_size + i];
 			RR.push_back(roots[i]);
-#ifdef DEBUG
-			mRR_hash.insert(roots[i]);
-#endif // !NDEBUG
 			int layer_start = 0, layer_end = 1, node;
 			while (layer_start < layer_end)
 			{
@@ -636,22 +584,11 @@ public:
 							continue;
 						RR.push_back(nbrId);
 						__vecNewTree[nbrId] = mRR_size + i;
-#ifdef DEBUG
-						mRR_hash.insert(nbrId);
-#endif
 						if (__vecTree[nbrId] < 0) // nbrId was not in this mRR previously
 						{
 							auto &frset = _FRsets[nbrId];
 							auto it = lower_bound(frset.begin(), frset.end(), mRRid);
-							if (it != frset.end() && *it == mRRid)
-							{
-								cout << "Error: mRRid=" << mRRid << ", nbrId=" << nbrId << " already in _FRsets." << endl;
-								exit(1);
-							}
 							frset.insert(it, mRRid);
-#ifdef DEBUG
-							vec_hash_FR[nbrId].insert(mRRid);
-#endif // !NDEBUG
 						}
 					}
 				}
@@ -671,9 +608,6 @@ public:
 					if (it != frset.end() && *it == mRRid)
 					{
 						frset.erase(it);
-#ifdef DEBUG
-						vec_hash_FR[node].erase(mRRid);
-#endif // !NDEBUG
 					}
 					else
 					{
@@ -719,9 +653,6 @@ public:
 		vecRoot_num[mRRid] += num;
 		mRRset &mRR = _mRRsets[mRRid];
 		auto &vec_RR_layer = vec_mRR_layer[mRRid];
-#ifdef DEBUG
-		sint &mRR_hash = vec_hash_mRR[mRRid];
-#endif // !NDEBUG
 		vint roots, new_roots;
 		roots.reserve(root_num);
 		new_roots.reserve(num);
@@ -761,28 +692,14 @@ public:
 			else
 			{
 				auto mRR_size_1 = mRR.size() + 1;
-				mRR.reserve(mRR_size_1);
 				mRR.resize(mRR_size_1);
-				vec_RR_layer.reserve(mRR_size_1);
 				vec_RR_layer.resize(mRR_size_1);
 				auto &RR = mRR[mRR_size_1 - 1];
 				RR.push_back(root);
-#ifdef DEBUG
-				mRR_hash.insert(root);
-#endif
 				__vecVisitBool[root] = true;
 				auto &frset = _FRsets[root];
 				auto it = lower_bound(frset.begin(), frset.end(), mRRid);
-				if (it != frset.end() && *it == mRRid)
-				{
-					cout << __LINE__ << ": Error: mRRid=" << mRRid << ", nbrId=" << root << " already in _FRsets." << endl;
-					exit(1);
-				}
 				frset.insert(it, mRRid);
-#ifdef DEBUG
-				mRR_hash.insert(root);
-				vec_hash_FR[root].insert(mRRid);
-#endif // !NDEBUG
 
 				int layer_start = 0, layer_end = 1;
 				while (layer_start < layer_end)
@@ -798,24 +715,10 @@ public:
 							if (dsfmt_gv_genrand_open_close() > Inv_inDeg[node])
 								continue;
 							RR.push_back(nbrId);
-#ifdef DEBUG
-							mRR_hash.insert(root);
-#endif
 							__vecVisitBool[nbrId] = true;
 							auto &frset = _FRsets[nbrId];
 							auto it = lower_bound(frset.begin(), frset.end(), mRRid);
-							if (it != frset.end() && *it == mRRid)
-							{
-								cout << __LINE__ << ", Error: mRRid " << mRRid << " already in the FRset of node " << node << endl;
-								exit(1);
-							}
-							else
-							{
-								frset.insert(it, mRRid);
-#ifdef DEBUG
-								vec_hash_FR[nbrId].insert(mRRid);
-#endif
-							}
+							frset.insert(it, mRRid);
 						}
 					}
 					layer_start = layer_end; // update the start index of the next layer
@@ -846,7 +749,7 @@ public:
 		return;
 	}
 
-	void delete_root(int mRRid, int num_del_roots)
+	void delete_root(int mRRid, ulint num_del_roots)
 	{
 		vecRoot_num[mRRid] -= num_del_roots;
 		mRRset &mRR = _mRRsets[mRRid];
@@ -863,7 +766,7 @@ public:
 			v_roots.clear();
 			num_del_roots -= v_roots_size;
 		}
-		for (int i = 0; i < num_del_roots; i++)
+		for (ulint i = 0; i < num_del_roots; i++)
 		{
 			auto &RR = mRR[mRR_size - 1 - i];
 			for (const auto &node : RR)
@@ -873,10 +776,6 @@ public:
 				if (it != frset.end() && *it == mRRid)
 				{
 					frset.erase(it);
-#ifdef DEBUG
-					vec_hash_mRR[mRRid].erase(node);
-					vec_hash_FR[node].erase(mRRid);
-#endif // !NDEBUG
 				}
 				else
 				{
@@ -919,9 +818,6 @@ public:
 		}
 		_mRRsets.resize(max_size);
 		vec_mRR_layer.resize(max_size);
-#ifdef DEBUG
-		vec_hash_mRR.resize(max_size);
-#endif // !NDEBUG
 		for (ulint i = max_size; i < _num_mRRsets; i++)
 		{
 			Nodelist().swap(vv_virtual_roots[i]);

@@ -25,10 +25,10 @@ bool do_verify = false;
 int pol_node_num_for_accuracy_verification = 20000;
 vint pol_node_num_for_accuracy_verification_list = {10000,20000,30000,40000,50000};
 // vint pol_node_num_for_accuracy_verification_list = {50000};
-int seed_num_for_accuracy_verification = 500;
-int MC_round=10000;
+ulint seed_num_for_accuracy_verification = 500;
+ulint MC_round=10000;
 double eps_for_verification=0.1;
-int eta_for_verification=20000;
+ulint eta_for_verification=20000;
 
 
 class Argument{
@@ -56,6 +56,9 @@ public:
     bool gene_ini_pw=false;
     bool real_time_pw=false;
     int numV=1;
+    int eta_left_threshold = 5;
+    float regen_threshold=0.15;
+    int root_num_bound = 250;
     float left_num = 100.0;
     float over_pnodes = 10.0;
     std::ofstream result_bk;
@@ -72,7 +75,12 @@ public:
             if (argv[i] == string("-dataset_No"))
                 dataset_No = stoi(argv[i + 1]);
             if (argv[i] == string("-Rnd_cost"))
-                Rnd_cost = stoi(argv[i + 1]);
+            {
+                if (argv[i + 1] == string("true"))
+                    Rnd_cost = true;
+                else
+                    Rnd_cost = false;
+            }
             if (argv[i] == string("-eta_0"))
                 eta_0 = stof(argv[i + 1]);
             if (argv[i] == string("-eps"))
@@ -101,13 +109,29 @@ public:
             if (argv[i] == string("-seed_num"))
                 seed_num_for_accuracy_verification= stoi(argv[i + 1]);
             if (argv[i] == string("-do_verify"))
-                do_verify = stoi(argv[i + 1]);
+            {
+                if (argv[i + 1] == string("true"))
+                    do_verify = true;
+                else
+                    do_verify = false;
+            }
             if (argv[i] == string("-MC_round"))
                 MC_round = stoi(argv[i + 1]);
             if (argv[i] == string("-eps_for_verification"))
                 eps_for_verification = stof(argv[i + 1]);
             if (argv[i] == string("-eta_for_verification"))
                 eta_for_verification = stof(argv[i + 1]);
+            if (argv[i] == string("-regen"))
+                regen_threshold = stof(argv[i + 1]);
+            if (argv[i] == string("root_nbound"))
+                root_num_bound = stoi(argv[i + 1]);
+            if (argv[i] == string("-Rnd_cost"))
+            {
+                if(argv[i + 1] == string("true"))
+                    Rnd_cost = true;
+                else
+                    Rnd_cost = false;
+            }
         }      
     }   
     void Initialization()
@@ -159,6 +183,7 @@ public:
         else
         {
             cost_file = graph_path + dataset[k] + "_cost_001DEG.txt";
+            cout << "Using the cost file at " << cost_file << endl;
         }
         std::ifstream inFile;
         inFile.open(cost_file);
@@ -171,7 +196,6 @@ public:
         for (int i = 0; i < numV; i++)
         {
             inFile >> cost[i];
-            // assert(cost[i] >= 0 && cost[i] <= 1);
         }
         inFile.close();
         if(gene_ini_pw)

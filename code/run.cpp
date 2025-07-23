@@ -27,18 +27,25 @@ int main(int argn, char **argv)
         arg.Initialization();
         auto k = arg.dataset_No;
         arg.load_cost_graph(k);
-        if (arg.eta_0 > 1) arg.eta_0 = arg.eta_0/(1.0*arg.numV);
+        double original_eta=0;
+        if (arg.eta_0 > 1) 
+        {
+            original_eta = arg.eta_0;
+            arg.eta_0 = arg.eta_0/(1.0*arg.numV);
+        }
+        else
+        {
+            original_eta=arg.eta_0*arg.numV;
+        }
         double total_cost=0.0;
         __eta_left = (arg.eta_0 ) * arg.numV;
         root_num=ceil(1.0/arg.eta_0);  // initial root number
-        cout << " Running MINE_Alg at eta = " << arg.eta_0 << ", dataset = " << arg.dataset[k] << ", # node = " << arg.numV << ", eta = " << __eta_left <<", batch = "<<arg.batch<<", eps = "<<arg.eps<<", model = "<<arg.model <<", Rnd_cost = "<<arg.Rnd_cost<< ", real_time_pw = "<<arg.real_time_pw << endl;
-        // result_bk<< "Running MINE_Alg at eta = " << arg.eta_0 + i * 0.01 << ", dataset = " << arg.dataset[k] << ", # node = " << arg.numV << ", eta = " << __eta_left <<", batch = "<<arg.batch<<", eps = "<<arg.eps<<", model = "<<arg.model <<", Rnd_cost = "<<arg.Rnd_cost<<", time = "<<arg.time<< ", real_time_pw = "<<arg.real_time_pw <<", q_ratio = "<<arg.q_ratio << endl;
+        cout << " Running EMASS at eta = " << __eta_left << ", dataset = " << arg.dataset[k] << ", # node = " << arg.numV << ", eta = " << __eta_left <<", batch = "<<arg.batch<<", eps = "<<arg.eps<<", model = "<<arg.model <<", Rnd_cost = "<<arg.Rnd_cost<< ", real_time_pw = "<<arg.real_time_pw << endl;
         TAlg Alg(arg);
 
         vector<int> seeds;
         auto RR_info = Alg.AdaptiveSelect();
         seeds = seed_set;
-        auto memory = getProcMemory();
         for (auto node : seeds)
         {
             total_cost += cost[node];
@@ -46,15 +53,11 @@ int main(int argn, char **argv)
         avg_cost += total_cost;
         avg_time += get<4>(RR_info);
         string results;
-        results = "(" + arg.dataset[k] + ", eta = " + to_string(arg.eta_0) + ", Alg = " + "MINE, cost = " + to_string(total_cost) + ", prob = " + to_string(1.0) + ", time = " + to_string(get<4>(RR_info))  + ", memory = " + to_string(memory) + ", total_mRR = " + to_string(get<0>(RR_info)) +", mRR_update = " + to_string(get<1>(RR_info)) + +", mRR_add_back = " + to_string(get<2>(RR_info)) +", mRR_delete = " + to_string(get<3>(RR_info)) +  ")";
+        results = "(" + arg.dataset[k] + ", eta = " + to_string(original_eta) + "cost = " + to_string(total_cost) + ", % = " + to_string(1.0) + ", time = " + to_string(get<4>(RR_info)) ;
         // result_bk << results << endl;
         cout << results << endl;
-        results = arg.dataset[k] + " " + to_string(arg.eta_0) + " MINE" + " " + to_string(total_cost) + " " + to_string(1.0) + " " + to_string(get<4>(RR_info)) + " " + to_string(get<5>(RR_info)) + " " + to_string(get<0>(RR_info)) + " " + to_string(get<1>(RR_info)) + " " + to_string(get<2>(RR_info)) + " " + to_string(get<3>(RR_info));
+        results = arg.dataset[k] + " " + to_string(original_eta) + " EMASS" + " " + to_string(total_cost) + " " + to_string(1.0) + " " + to_string(get<4>(RR_info));
         cout << results << endl;
-        if(arg.seed_out)
-        {
-            arg.seed_record(seeds,k,arg.times);
-        }
         Alg.release_memory();
         arg.times++;
     }
