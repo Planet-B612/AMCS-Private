@@ -32,10 +32,6 @@ private:
 	int deg=0;
 	double approx=1.0;
 	int theta=0;
-	int RR_thr=3000000;
-	double RR_step=100000;
-	int ending_rnd=3000000;  // not needed, if q_ratio is properly set. Let it be a large value, so that it will never enter the ending round to generate fresh mRRsets.
-	int root_num_bound=250; 
 	const int window_size=5; 
 	bool in_ending_rnd=false;
 	bool delete_extra_mRR=false;
@@ -54,6 +50,10 @@ private:
 	float __left_num = 600.0;
 	float __over_pnodes = 10.0;
 	int eta_left_threshold=30;
+	int RR_thr=3000000;
+	double RR_step=100000;
+	int ending_rnd=3000000;
+	int root_num_bound=250; 
 
 public:
 	mRRcollection RR;

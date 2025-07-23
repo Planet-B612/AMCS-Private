@@ -1,4 +1,4 @@
-all: run test
+all: run Gene_userInfo
 
 run: *.cpp *.h
 		g++ run.cpp -Wall -std=c++11 -O3 ../dSFMT/dSFMT.c -o run
