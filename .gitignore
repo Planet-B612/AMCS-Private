@@ -44,3 +44,5 @@ profile*
 run
 runlog
 runtime
+.gitignore
+*.out

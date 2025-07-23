@@ -12,11 +12,11 @@ A network example DBLP is given in the path `../dataset`, and all network-relate
 ### 2. Generate User Costs
 The code of generating user costs is in the file `Gene_userInfo.cpp`. Please compile the file by `make Gene_userInfo`.
 
-Then, to generate the costs based on user degree, i.e., $c(u)=0.01(d_{in}(u)+1), \forall u\in V$, we execute
+Then, the generation of user costs based on the degree (i.e., $c(u)=0.01(d_{in}(u)+1), \forall u\in V$) can be done by
 
 `./Gene_userInfo -Rnd_cost false`.
 
-For the random costs ($\forall u\in V, c(u)\sim U(0,1)$), we execute
+For the random costs ($\forall u\in V, c(u)\sim U(0,1)$), the command is
 
 `./Gene_userInfo -Rnd_cost true`.
 
@@ -26,7 +26,7 @@ To generate $k$ realizations, please make the file using `make run` under the di
 `./run -gene_ini_pw true -run_times k`
 
 ## Execute the Code
-With the above preparatory work done, we are ready to run the EMASS algorithm by making the file with `make run` and executing the code by `./run`. Meanwhile, there is more optional arguments for selection:
+With the above preparatory work done, the EMASS algorithm can be run by making the file with `make run` and executing the code by `./run`. Meanwhile, there is more optional arguments for selection:
 
 $\bullet$ eta_0. $\eta$ in the paper, which defines the influence threshold to be reached.
 
@@ -40,7 +40,7 @@ $\bullet$ batch. The number of seeds to be selected in each round of seed select
 
 $\bullet$ do_verify. Determines whether to execute the EMASS algorithm, or verify the correctness of mRR-sets revision. 
 
-$\bullet$ MC_round. Determines the number of Monte Carlo simulations in doing verification.
+$\bullet$ MC_round. Determines the number of Monte Carlo simulations when performing correctness verification.
 
 A typical command to execute EMASS is 
 
