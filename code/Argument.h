@@ -81,9 +81,14 @@ public:
             {
                 if(argv[i + 1] == string("true"))
                     gene_ini_pw = true;
-                else
+            }
+
+            if (argv[i] == string("-real_time_pw"))
+            {
+                if(argv[i + 1] == string("true"))
                     real_time_pw = true;
             }
+            
             if (argv[i] == string("-do_verify"))
             {
                 if (argv[i + 1] == string("true"))
@@ -140,11 +145,12 @@ public:
         if (Rnd_cost)
         {
             cost_file = graph_path + dataset[k] + "_cost_Rand.txt";
+            cout << "Using random cost file:  " << cost_file << endl;
         }
         else
         {
             cost_file = graph_path + dataset[k] + "_cost_001DEG.txt";
-            cout << "Using the cost file at " << cost_file << endl;
+            cout << "Using degree based cost file: " << cost_file << endl;
         }
         std::ifstream inFile;
         inFile.open(cost_file);

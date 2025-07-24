@@ -54,6 +54,6 @@ The command for conducting correctness verification is
 
 The format of the output is like
 
-(dblp, eta=10000, cost=102.13, per=1.0, time=1589.36)
+(dblp, eta=10000, cost=102.13, %=1.0, time=1589.36)
 
 which means the dataset running on is dblp; the total cost spent is 102.13; the percentage of diffusions reaching $\eta$ is 100%; and the running time is 1589.36 seconds.

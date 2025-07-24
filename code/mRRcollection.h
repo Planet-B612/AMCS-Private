@@ -75,7 +75,7 @@ public:
 			// pw_path+="_pw_ic.txt";
 			ifstream load_pw;
 			load_pw.open(pw_path);
-			assert(!load_pw.fail());
+			assert(!load_pw.fail()&& "Failed to load realization file, please generate a possible realizaiton first or use random realization by specifying -real_time_pw true");
 			int i, nbr;
 			while (!load_pw.eof())
 			{
