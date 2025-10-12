@@ -41,7 +41,7 @@ public:
     bool Rnd_cost = false;
     float eps = 0.5;
     double delta=0.01;
-    vector<string> dataset = {"facebook", "epinions", "dblp","livejournal", "youtube"};
+    vector<string> dataset = {"facebook", "epinions", "dblp","livejournal", "youtube", "friendster"};
     // vector<int> data={2};
     int dataset_No = 2;
     int cur_data;//=data[0];
