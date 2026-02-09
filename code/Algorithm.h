@@ -17,14 +17,13 @@ private:
 	float __eta;
 	double delta = 0.01;
 	float eps = 0.1;
-	vector<vector<bool>> __vecCover; // record whether an FRset_real is covered by some see
 	int __numV;
+	int __dataset_No = 0;
 	int total_theta = 0;
 	string  _cascadeModel;
 	vector<tuple<int, int, double, int>> ratio_plain, ratio_UB;
 	vint vec_deg;
 	string model="IC";
-	
 	int counter=0;  // record the number of nodes being affected in total
 	Nodelist seed_batch;
 	int seed;
@@ -40,19 +39,8 @@ private:
 	ulint max_size_within_window=0;
 	vector<bool> RR_Mark;
 	double a_1=0.0, a_2=0.0;
-	int __dataset_No = 0;
-	int __eta_left_threshold = 5;
-	int __regen_threshold = 0.2; 
-	
-	double total_round_time = 0.0;
-	double total_realizaiton_time = 0.0;
-	double total_seed_selection_time = 0.0;
-	float __left_num = 600.0;
-	float __over_pnodes = 10.0;
-	int eta_left_threshold=30;
 	int RR_thr=3000000;
 	double RR_step=100000;
-	int ending_rnd=3000000;
 	int root_num_bound=250; 
 
 public:
@@ -69,9 +57,6 @@ public:
 		round_num=0;
 		vec_mRR_num.resize(1e4,0);
 		__dataset_No = arg.dataset_No;
-		__eta_left_threshold = arg.eta_left_threshold;
-		__regen_threshold = arg.regen_threshold;
-		root_num_bound = arg.root_num_bound;
 		vec_deg= vector<int>(__numV, 0);
 		model=arg.model;
 	}
@@ -231,11 +216,8 @@ public:
 			{
 				RR.build_n_mRRsets_tree(theta, pre_theta);
 			}
-			auto seed_slection_start = std::chrono::high_resolution_clock::now();
 			if (batch_size > 1) select=build_seedset(theta, ratio);
 			else  select=build_max_single_seed(theta, ratio);
-			auto seed_slection_end = std::chrono::high_resolution_clock::now();
-			total_seed_selection_time += std::chrono::duration<double>(seed_slection_end - seed_slection_start).count();
 			if(select) 
 			{
 				(seed_set).insert((seed_set).end(),seed_batch.begin(),seed_batch.end());
@@ -253,11 +235,8 @@ public:
 			}
 		}
 		// build_seedset(theta);
-		auto seed_slection_start = std::chrono::high_resolution_clock::now();
 		if (batch_size > 1) build_seedset(theta);
 		else  build_max_single_seed(theta);
-		auto seed_slection_end = std::chrono::high_resolution_clock::now();
-		total_seed_selection_time += std::chrono::duration<double>(seed_slection_end - seed_slection_start).count();
 		(seed_set).insert((seed_set).end(),seed_batch.begin(),seed_batch.end());
 		total_theta+=theta;
 		return;
@@ -266,22 +245,13 @@ public:
 	tuple<int,int,int,int,double,double> AdaptiveSelect()
 	{
 		approx=1.0-power((1-1.0/batch_size),batch_size);
-#ifdef LOG
-		std::ofstream result;
-		string file_name = "../results/round/round_" + std::to_string(__dataset_No) + "_" + std::to_string(static_cast<int>(__eta*__numV))+ "_" + std::to_string(batch_size) + "_" + std::to_string(eps) + ".txt";
-		result.open(file_name, ios::app);
-		assert(!result.fail());
-		// result << "start recording at " << std::chrono::system_clock::now() << std::endl;
-#endif
 		auto single_start = std::chrono::high_resolution_clock::now();
 		while((__eta_left)>0)
 		{
-			// auto start = std::chrono::high_resolution_clock::now();
 			decimal = 1.0 * (__numV_left) / (__eta_left);
 			root_num=floor(decimal);
 			residual = decimal - root_num;  // in (0,1)
 			
-			auto round_start = std::chrono::high_resolution_clock::now();
 			if((__eta_left)<=batch_size)
 			{
 				seed_batch.clear();
@@ -306,11 +276,7 @@ public:
 			{
 				OneRoundSelect();
 			}
-			auto round_end = std::chrono::high_resolution_clock::now();
-			std::chrono::duration<double> round_elapsed = round_end - round_start;
-			total_round_time+=round_elapsed.count();
 
-			auto realization_start = std::chrono::high_resolution_clock::now();
 			if(in_ending_rnd)
 			{
 				counter=RR.realization_fresh_vec(seed_batch);
@@ -319,10 +285,6 @@ public:
 			{
 				counter=RR.realization(seed_batch);
 			}
-
-			auto realization_end = std::chrono::high_resolution_clock::now();
-			std::chrono::duration<double> realization_elapsed = realization_end - realization_start;
-			total_realizaiton_time+=realization_elapsed.count();
 
 			(__numV_left)-= counter;  // mRR-sets need to be updated;
 			(__eta_left)-=counter;
@@ -340,9 +302,6 @@ public:
 			}
 	
 			round_num++;
-#ifdef LOG
-			result<<(round_num)<<", \t"<<counter<<", \t"<<(__eta_left)<<", \t"<<1.0*(__numV_left)/(__eta_left)<<", \t theta = "<<theta<<"; \t update: "<< RR.num_update_this_round <<"\t add root: "<< RR.num_add_root_this_round<<" \t delete root: "<<RR.num_delete_root_this_round<<", \t"<< disp_mem_usage()<<" MB, \t"<<elapsed.count() << " 秒"<<endl;  // the round that is currently running
-#endif
 			RR.num_update_this_round=0;
 			RR.num_add_root_this_round = 0;
 			RR.num_delete_root_this_round = 0;
@@ -350,13 +309,8 @@ public:
 		}
 		auto single_end = std::chrono::high_resolution_clock::now();
 		std::chrono::duration <double> single_elapsed = single_end - single_start;
-#ifdef LOG
-		result.close();
-#endif
 		cout << "Single time " << single_elapsed.count() << " s" << endl;
 		cout << "Single spread " << (-(__eta_left))+ __eta*__numV <<endl;
-		cout << "Single build mRR set time " << RR.build_mRRset_time << endl;
-		cout << "Single revise mRR set time " << RR.revise_mRRset_time << endl;
 
 		return make_tuple(total_theta, RR.num_update, RR.num_add_root, RR.num_delete_root, single_elapsed.count(),(-(__eta_left))+ __eta*__numV);
 	}

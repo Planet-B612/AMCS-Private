@@ -1,6 +1,6 @@
 # AMCS
 
-In this repository, we present the implementation of the EMASS framework, proposed in the paper titled "Efficient Approximation Algorithms for Adaptive Minimum Cost Seed Selection with Improved Guarantees".
+In this repository, we present the implementation of the EMASS framework, proposed in the paper titled "Efficient Approximation Algorithms for Adaptive Minimum Cost Seed Selection via mRR-set Updates".
 
 ## Required Environment
 Please run the code on Linux based platforms, where g++ is installed and the version of C++ should be at least C++ 11.
@@ -54,6 +54,6 @@ The command for conducting correctness verification is
 
 The format of the output is like
 
-(dblp, eta=10000, cost=102.13, per=1.0, time=1589.36)
+(dblp, eta=10000, cost=102.13, %=1.0, time=1589.36)
 
 which means the dataset running on is dblp; the total cost spent is 102.13; the percentage of diffusions reaching $\eta$ is 100%; and the running time is 1589.36 seconds.

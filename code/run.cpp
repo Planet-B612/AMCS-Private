@@ -53,7 +53,7 @@ int main(int argn, char **argv)
         avg_cost += total_cost;
         avg_time += get<4>(RR_info);
         string results;
-        results = "(" + arg.dataset[k] + ", eta = " + to_string(original_eta) + "cost = " + to_string(total_cost) + ", % = " + to_string(1.0) + ", time = " + to_string(get<4>(RR_info)) ;
+        results = "(" + arg.dataset[k] + ", eta = " + to_string(original_eta) + ", cost = " + to_string(total_cost) + ", % = " + to_string(1.0) + ", time = " + to_string(get<4>(RR_info)) +")" ;
         // result_bk << results << endl;
         cout << results << endl;
         results = arg.dataset[k] + " " + to_string(original_eta) + " EMASS" + " " + to_string(total_cost) + " " + to_string(1.0) + " " + to_string(get<4>(RR_info));

@@ -11,7 +11,7 @@ int main(int argn, char **argv)
     bool Rnd_cost = false;
     dsfmt_gv_init_gen_rand(static_cast<uint32_t>(time(nullptr)));
     vector<string> dataset = {"facebook", "epinions", "dblp","livejournal", "youtube"};
-    vint data = {2};
+    vint data = {1};
 
     for (int i = 0; i < argn; i++)
     {
@@ -27,10 +27,9 @@ int main(int argn, char **argv)
     for (int dataset_No: data)
     {
         string dataset_dir = "../dataset/" + dataset[dataset_No];
-        Graph F_graph, O_graph;
-        GraphBase::load_graph_directly_nbr_sorted(dataset_dir, O_graph, F_graph);
-        int numV = F_graph.size();
-        // int numV=65608366;
+        Graph O_graph, R_graph;
+        GraphBase::load_graph_directly_nbr_sorted(dataset_dir, O_graph, R_graph);
+        int numV = O_graph.size();
         if (Rnd_cost)
         {
             ofstream outFile("../dataset/" + dataset[dataset_No] + "_cost_Rand.txt");
@@ -47,7 +46,7 @@ int main(int argn, char **argv)
             ofstream outFile("../dataset/" + dataset[dataset_No] + "_cost_001DEG.txt");
             for (int i = 0; i < numV; i++)
             {
-                double cost = 0.01 + 0.01 * (F_graph[i].size());
+                double cost = 0.01 + 0.01 * (O_graph[i].size());
                 outFile << cost << '\n';
             }
             outFile.close();
