@@ -10,8 +10,8 @@ int main(int argn, char **argv)
 {
     bool Rnd_cost = false;
     dsfmt_gv_init_gen_rand(static_cast<uint32_t>(time(nullptr)));
-    vector<string> dataset = {"facebook", "epinions", "dblp","livejournal", "youtube"};
-    vint data = {1};
+    vector<string> dataset = {"dblp"};
+    vint data = {0};
 
     for (int i = 0; i < argn; i++)
     {

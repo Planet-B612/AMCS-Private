@@ -21,15 +21,6 @@ int num_gen = 0;
 int num_addback = 0;
 
 
-bool do_verify = false;
-int pol_node_num_for_accuracy_verification = 20000;
-vint pol_node_num_for_accuracy_verification_list = {10000,20000,30000,40000,50000};
-ulint seed_num_for_accuracy_verification = 500;
-ulint MC_round=10000;
-double eps_for_verification=0.1;
-ulint eta_for_verification=20000;
-
-
 class Argument{
 public:
     float eta_0 = 10000;
@@ -37,9 +28,9 @@ public:
     bool Rnd_cost = false;
     float eps = 0.7;
     double delta=0.01;
-    vector<string> dataset = {"facebook", "epinions", "dblp","livejournal", "youtube", "friendster"};
+    vector<string> dataset = {"dblp"};
     // vector<int> data={2};
-    int dataset_No = 2;
+    int dataset_No = 0;
     string graph_path="../dataset/";
     string pw_path="../dataset/";
     int run_times=1;
@@ -61,13 +52,6 @@ public:
         {
             if (argv[i] == string("-dataset_No"))
                 dataset_No = stoi(argv[i + 1]);
-            if (argv[i] == string("-Rnd_cost"))
-            {
-                if (argv[i + 1] == string("true"))
-                    Rnd_cost = true;
-                else
-                    Rnd_cost = false;
-            }
             if (argv[i] == string("-eta_0"))
                 eta_0 = stof(argv[i + 1]);
             if (argv[i] == string("-eps"))
@@ -83,26 +67,10 @@ public:
                 if(argv[i + 1] == string("true"))
                     gene_ini_pw = true;
             }
-
             if (argv[i] == string("-real_time_pw"))
             {
                 if(argv[i + 1] == string("true"))
                     real_time_pw = true;
-            }
-            
-            if (argv[i] == string("-do_verify"))
-            {
-                if (argv[i + 1] == string("true"))
-                    do_verify = true;
-                else
-                    do_verify = false;
-            }
-            if (argv[i] == string("-Rnd_cost"))
-            {
-                if(argv[i + 1] == string("true"))
-                    Rnd_cost = true;
-                else
-                    Rnd_cost = false;
             }
         }      
     }   
@@ -115,10 +83,6 @@ public:
         {
             cout << "The batch size should be larger than 0, please check the input." << endl;
             exit(1);
-        }
-        if(do_verify)
-        {
-            cout<< "The accuracy verification is enabled, the number of polluted nodes is " << pol_node_num_for_accuracy_verification << ", the number of seeds is " << seed_num_for_accuracy_verification << ", the MC_round is "<<MC_round<<", the eta_for_verification is "<<eta_for_verification<<", eps_for_verification is "<<eps_for_verification<<endl;
         }
         string parameter_str = "# The parameters are: Rnd_cost=" + to_string(Rnd_cost) + ", model=" + model+", eps_Inf="+to_string(eps);
         cout << parameter_str << endl;
